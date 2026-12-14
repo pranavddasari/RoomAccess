@@ -12,17 +12,42 @@ the cleanup function. No new browser secret is required.
    migration history. A paid backup plan is not required.
 2. Apply `supabase/migrations/202610060001_operations.sql`, then
    `supabase/migrations/202610060002_retention.sql`, then
-   `supabase/migrations/202610060003_operational_hardening.sql`, using the trusted
+   `supabase/migrations/202610060003_operational_hardening.sql`, then
+   `supabase/migrations/202610060004_music_room_names.sql`, then
+   `supabase/migrations/202610060005_equipment.sql`, then
+   `supabase/migrations/202610060006_equipment_retention.sql`, using the trusted
    SQL Editor or your normal Supabase CLI migration workflow. Do not rerun the membership
    migration or rebuild the project. Each migration is transactional; run each once.
+   Migration 005 creates and seeds the inventory from the workbook. Run it only once
+   so inventory rows are not duplicated. Migration 006 requires both retention
+   migrations (002 and 005) to have completed first.
 3. Confirm `select display_name from public.rooms order by display_name` returns
-   exactly MR-1 through MR-5. These are placeholder labels, not real room numbers.
+   PRP ANNEXE 304-A, PRP ANNEXE 304-B, PRP ANNEXE 304-C, NMR-1, and NMR-2.
 4. Confirm `room_key_state` has no seeded rows. Its absence means uninitialized.
    Sign in with the existing real Admin account → Admin → Overview → Correct
    Custody on each room. Physically verify the holder first, choose Member/SW/MHO,
    enter a reason, and confirm. Never assume that a key is at SW.
 5. A member cannot start or claim an uninitialized key. The interface displays
    "Key status not initialized" until an administrator records physical custody.
+
+### Equipment inventory and requests
+
+The equipment migration creates a private photo bucket, seeds the workbook rows,
+and adds request, approval, condition, and activity records. Members can browse
+the inventory and submit a move request with a required before photo. Only an
+administrator can approve (with a required after photo), reject with a reason,
+or change an item's condition. A request moves all units in that inventory row
+together; split quantities from the workbook are separate rows where their
+locations were specified. Source notes and unresolved locations are retained so
+they can be checked rather than guessed. Active members can see the shared request
+queue and equipment activity log. Request photos are private and visible only to
+the requester and administrators.
+
+For automatic 30-day photo cleanup, deploy the updated `retention-cleanup`
+function after migration 006 using the existing secret/configuration. Until that
+function is deployed and its scheduled job is verified, photos remain private in
+Storage and cleanup will not run automatically. Members can see their own request
+photos; admins can review all request evidence.
 
 ### Logical pre-migration backup on Free
 
@@ -251,14 +276,14 @@ and [scheduled Edge Functions with Vault/pg_net](https://supabase.com/docs/guide
 Use the existing Admin account after applying migrations:
 
 1. Initialize all five keys after physical verification.
-2. A holds MR-1: accept both start photos → ACTIVE; accept both end photos → Keep
+2. A holds PRP ANNEXE 304-A: accept both start photos → ACTIVE; accept both end photos → Keep
    Key → COMPLETE. Confirm no A→A event exists.
 3. Idle transfer A→B and SW/MHO returns. Disabled/nonexistent recipients must fail.
 4. A ACTIVE, partial END Room accepted: B receives key → reason/remarks → confirm.
    Confirm A becomes INCOMPLETE, B owns key, missing cables remain missing and B
    must start a separate session with their own photos.
 5. Admin opens the flag/evidence/context and resolves it. Outcome stays INCOMPLETE.
-6. A starts MR-1 + MR-2. Recover MR-1; MR-2 stays ACTIVE.
+6. A starts PRP ANNEXE 304-A + PRP ANNEXE 304-B. Recover PRP ANNEXE 304-A; PRP ANNEXE 304-B stays ACTIVE.
 7. Refresh/reopen both clients and confirm shared state survives. Open two phones
    or independent authenticated clients; verify cross-client updates and stale
    modal rejection. Local automated two-browser-context tests do not prove live
@@ -269,6 +294,11 @@ Use the existing Admin account after applying migrations:
    Safari/Chrome cameras. HEIC/camera formats must decode in the browser before
    compression; unsupported input produces a retryable error, never an original upload.
 10. Verify Realtime/focus refresh, network/upload retry, retention dry run and Cron.
+11. Equipment: search inventory, submit a request with a before photo, approve it
+    as an Admin with an after photo, reject another request with a reason, and
+    change condition as an Admin. Confirm a regular member cannot approve or
+    change condition, active members can read shared requests/activity, and each
+    member can see only their own request photos.
 
 Existing Vercel variables remain VITE_SUPABASE_URL and
 VITE_SUPABASE_PUBLISHABLE_KEY; rebuild after frontend updates. No new browser secret.

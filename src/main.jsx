@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowDown, ArrowLeft, Camera, Check, CheckCircle2, Clock3, History, ImageOff, KeyRound, Music2, RotateCcw, ShieldCheck, UserRound, Users, X } from "lucide-react";
+import clubLogo from "../images.jpeg";
+import { AlertTriangle, ArrowDown, ArrowLeft, Camera, Check, CheckCircle2, Clock3, History, ImageOff, KeyRound, Music2, Package, RotateCcw, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import { FLAG_TYPE, RECOVERY_REASONS, SESSION_STATUS } from "./transitions.js";
 import AdminView from "./admin.jsx";
 import { canAdmin } from "./auth-model.js";
@@ -7,6 +8,7 @@ import { setMemberDirectory } from "./admin-model.js";
 import { loadOperations, runCommand, operationId, sharedRoomState as roomState, subscribeOperations } from "./data/operations.js";
 import { uploadPhoto } from "./data/photos.js";
 import PrivatePhoto from "./private-photo.jsx";
+import EquipmentView from "./equipment.jsx";
 let MEMBERS = [];
 let ACTIVE_MEMBERS = [];
 const LOCATIONS = { sw: "SW Office", mho: "Men's Hostel Office (MHO)" };
@@ -98,11 +100,11 @@ export default function App({ member, directory, signOut, refresh }) {
   const close=()=>{if(!mutation.current)setFlow(null);};
   if(!data || data.profileRole!==member.role)return <div className="app-shell"><p role="status">Loading shared room state…</p>{notice&&<p role="alert">{notice}</p>}<button className="secondary-action" onClick={()=>reload().then(()=>setNotice(null)).catch(e=>setNotice(e.message))}>Retry</button><button className="text-action" onClick={signOut}>Sign Out</button></div>;
   return <div className={`app-shell ${tab==='admin'?'app-shell--admin':''}`}>
-    <header className="topbar"><div className="brand-mark"><Music2 size={20}/></div><div><p className="eyebrow">COLLEGE MUSIC CLUB</p><h1>Music Club Rooms</h1></div></header>
+    <header className="topbar"><img className="brand-mark" src={clubLogo} alt="VIT Music Club logo"/><div><p className="eyebrow">COLLEGE MUSIC CLUB</p><h1>Music Club Rooms</h1></div></header>
     <section className="account-area"><div><strong>{member.name}</strong><span>{member.email}</span><span>{isAdmin?'Admin':'Member'}</span></div><button className="text-action" disabled={busy} onClick={signOut}>Sign Out</button></section>
     {notice&&<div className="notice" role="alert">{notice}<button onClick={()=>setNotice(null)} aria-label="Dismiss message"><X size={16}/></button></div>}
-    <main>{tab==='rooms'&&<RoomsView data={data} currentUser={currentUser} openFlow={openFlow}/>}{tab==='history'&&<HistoryView data={data}/>}
-    {tab==='admin'&&(isAdmin?<AdminView data={data} issues={[]} resolveFlag={resolveAdminFlag} busy={busy} openCorrection={room=>openFlow('admin-correct',room,data.sessions.find(s=>s.id===room.activeSessionId))} member={member} refreshAuthorization={refresh}/>:<p role="alert">Administrator access required.</p>)}</main>
+    <main>{tab==='rooms'&&<RoomsView data={data} currentUser={currentUser} openFlow={openFlow}/>}{tab==='equipment'&&<EquipmentView member={member} directory={directory}/>}{tab==='history'&&<HistoryView data={data}/>}
+    {tab==='admin'&&(isAdmin?<AdminView data={data} issues={[]} resolveFlag={resolveAdminFlag} busy={busy} openCorrection={room=>openFlow('admin-correct',room,data.sessions.find(s=>s.id===room.activeSessionId))} member={member} directory={directory} refreshAuthorization={refresh}/>:<p role="alert">Administrator access required.</p>)}</main>
     <BottomNav isAdmin={isAdmin} tab={tab} setTab={next=>{if(!busy){setTab(next);setFlow(null);}}} activeCount={data.sessions.filter(s=>s.status==='ACTIVE').length}/>
     {flow&&(flow.type!=='admin-correct'||isAdmin)&&<FlowPanel flow={flow} data={data} currentUser={currentUser} busy={busy} close={close} setFlow={setFlow} start={start} saveEndEvidence={saveEndEvidence} onUpload={acceptPhoto} finish={finish} selfRecover={selfRecover} transfer={transfer} receive={receive} correctCustody={correctAdminCustody}/>}
     {busy&&<p className="saving-indicator" role="status">Saving…</p>}
@@ -132,7 +134,8 @@ function RoomsView({ data, currentUser, openFlow }) {
 
 export function BottomNav({ tab, setTab, activeCount, isAdmin }) {
   return <nav className="bottom-nav" aria-label="Main navigation">
-    <button className={tab === "rooms" ? "selected" : ""} onClick={() => setTab("rooms")}><Music2 size={18} /> Rooms</button>
+    <button className={tab === "rooms" ? "selected" : ""} onClick={() => setTab("rooms")}><Music2 size={18} /> Keys</button>
+    <button className={tab === "equipment" ? "selected" : ""} onClick={() => setTab("equipment")}><Package size={18} /> Equipment</button>
     <button className={tab === "history" ? "selected" : ""} onClick={() => setTab("history")}><History size={18} /> History</button>
     {isAdmin && <button className={tab === "admin" ? "selected" : ""} onClick={() => setTab("admin")}><ShieldCheck size={18} /> Admin {activeCount > 0 && <span className="nav-count">{activeCount}</span>}</button>}
   </nav>;
@@ -236,7 +239,22 @@ function ReceiveFlow({ flow, room, session, currentUser, setFlow, confirm, busy,
 function RecoveryConsequence({ room, session }) { return <div className="consequence-card"><AlertTriangle size={22} /><p><strong>{room.name}</strong> still has an unfinished session from {memberName(session.memberId)}. Continuing will mark that session as incomplete. Missing checkout photos cannot be added later. This action will be recorded for admin review.</p></div>; }
 
 function SourcePicker({ currentUser, source, onSelect }) { return <div className="choice-stack"><button className={source?.type === "member" ? "choice-card selected" : "choice-card"} onClick={() => onSelect({ type: "member", id: null })}><Users size={22} /><span><strong>Club Member</strong></span></button><button className={source?.type === "location" && source.id === "sw" ? "choice-card selected" : "choice-card"} onClick={() => onSelect({ type: "location", id: "sw" })}><KeyRound size={22} /><span><strong>SW Office</strong></span></button><button className={source?.type === "location" && source.id === "mho" ? "choice-card selected" : "choice-card"} onClick={() => onSelect({ type: "location", id: "mho" })}><KeyRound size={22} /><span><strong>Men's Hostel Office</strong></span></button>{source?.type === "member" && <MemberPicker excludedId={currentUser} selected={source.id} onSelect={(id) => onSelect({ type: "member", id })} />}</div>; }
-function MemberPicker({ excludedId, selected, onSelect }) { return <div className="member-picker"><span>Select a member</span><div className="member-grid">{ACTIVE_MEMBERS.filter((member) => member.id !== excludedId).map((member) => <button key={member.id} className={selected === member.id ? "selected" : ""} onClick={() => onSelect(member.id)}><UserRound size={18} /> {member.name}</button>)}</div></div>; }
+function MemberPicker({ excludedId, selected, onSelect }) {
+  const [query, setQuery] = useState("");
+  const normalized = query.trim().toLocaleLowerCase();
+  const eligible = ACTIVE_MEMBERS.filter((member) => member.id !== excludedId);
+  const matches = normalized ? eligible.filter((member) => member.name.toLocaleLowerCase().includes(normalized)) : [];
+  const visible = matches.slice(0, 10);
+  const selectedMember = eligible.find((member) => member.id === selected);
+  return <div className="member-picker">
+    <label className="member-search"><span>Search club members by name</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Start typing a name" autoComplete="off" /></label>
+    {selectedMember && <p className="member-selection" aria-live="polite">Selected: <strong>{selectedMember.name}</strong></p>}
+    {!normalized ? <p className="member-search-hint">Type a name to find a member.</p> : <>
+      <p className="member-search-hint" role="status">{matches.length ? `Showing ${visible.length} of ${matches.length} matching ${matches.length === 1 ? "member" : "members"}${matches.length > visible.length ? ". Keep typing to narrow the list." : "."}` : "No active members match that name."}</p>
+      <div className="member-grid">{visible.map((member) => <button type="button" key={member.id} className={selected === member.id ? "selected" : ""} onClick={() => onSelect(member.id)}><UserRound size={18} /> {member.name}</button>)}</div>
+    </>}
+  </div>;
+}
 
 function AdminCorrectionFlow({ room, data, close, onConfirm, busy }) {
   const [destination, setDestination] = useState(null); const [reason, setReason] = useState("");

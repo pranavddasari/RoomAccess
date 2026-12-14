@@ -11,7 +11,8 @@ async function setup(page,{role='MEMBER',state='ACTIVE',email=profile.email,sign
   localStorage.setItem('sb-membership-auth-token',JSON.stringify({access_token:`e30.${payload}.signature`,refresh_token:'test-refresh',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,token_type:'bearer',user:{id:authId,email,app_metadata:{provider:'google'},aud:'authenticated'}}));
  },{email,authId});
  const requests=[];
- const snapshot={rooms:Array.from({length:5},(_,i)=>({id:`room-${i+1}`,display_name:`MR-${i+1}`,active:true,version:0})),keys:Array.from({length:5},(_,i)=>({room_id:`room-${i+1}`,holder_type:'SW',holder_member_id:null,version:0})),sessions:[],photos:[],custody:[],flags:[],audit:[]};
+ const roomNames=['PRP ANNEXE 304-A','PRP ANNEXE 304-B','PRP ANNEXE 304-C','NMR-1','NMR-2'];
+ const snapshot={rooms:roomNames.map((display_name,i)=>({id:`room-${i+1}`,display_name,active:true,version:0})),keys:Array.from({length:5},(_,i)=>({room_id:`room-${i+1}`,holder_type:'SW',holder_member_id:null,version:0})),sessions:[],photos:[],custody:[],flags:[],audit:[]};
  await page.routeWebSocket('wss://membership.test/**',()=>{});
  await page.route('https://membership.test/**',async route=>{
   const request=route.request(),path=new URL(request.url()).pathname;requests.push({path,body:request.postDataJSON()});
@@ -43,7 +44,7 @@ test('Member sees rooms, cannot impersonate, never renders Admin and signout pre
  expect(await page.evaluate(()=>localStorage.getItem('music-club-rooms-demo-v2'))).toBeNull();
  await page.getByRole('button',{name:'I Received This Key'}).first().click();await expect(page.getByRole('dialog')).toBeVisible();await page.getByRole('button',{name:'Club Member',exact:true}).click(); await expect(page.getByText('Select a member',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Close',exact:true}).click();
- const room=page.getByRole('article').filter({has:page.getByRole('heading',{name:'MR-2',exact:true})});
+ const room=page.getByRole('article').filter({has:page.getByRole('heading',{name:'PRP ANNEXE 304-B',exact:true})});
  await room.getByRole('button',{name:'I Received This Key'}).click();await page.getByRole('button',{name:'SW Office',exact:true}).click();await page.getByRole('button',{name:'Confirm Receipt',exact:true}).click();await page.getByRole('button',{name:'Done',exact:true}).click();await expect(room.getByRole('button',{name:'Start Session'})).toBeVisible();
  expect((await page.request.get('/')).ok()).toBe(true); const receiptRequest=await page.evaluate(()=>localStorage.getItem('music-club-rooms-demo-v2'));expect(receiptRequest).toBeNull();
  await page.getByRole('button',{name:'Sign Out',exact:true}).click();

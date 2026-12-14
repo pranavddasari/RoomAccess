@@ -5,6 +5,7 @@ import { MEMBERS, evidenceSlots, friendlyTime, holderName, matchesRecord, member
 
 import PrivatePhoto from "./private-photo.jsx";
 import Members from "./members.jsx";
+import EquipmentView from "./equipment.jsx";
 import { canAdmin } from "./auth-model.js";
 
 const roomName = (data, id) => data.rooms.find((room) => room.id === id)?.name ?? id;
@@ -114,8 +115,8 @@ function RoomDetail({ room, data, resolve, openCorrection, close }) {
   </dialog>;
 }
 
-export default function AdminView({ data, issues, resetDemo, resolveFlag, openCorrection, member, refreshAuthorization }) {
-  const [section, setSection] = useState("overview");
+export default function AdminView({ data, issues, resetDemo, resolveFlag, openCorrection, member, directory = [], refreshAuthorization }) {
+  const [section, setSection] = useState("keys");
   const [flagStatus, setFlagStatus] = useState("OPEN");
   const [historyType, setHistoryType] = useState("sessions");
   const [filters, setFilters] = useState({});
@@ -127,14 +128,15 @@ export default function AdminView({ data, issues, resetDemo, resolveFlag, openCo
   const history = historyType === "sessions" ? newestFirst(data.sessions.filter(match), "startedAt") : historyType === "custody" ? newestFirst(data.custodyEvents.filter(match), "timestamp") : newestFirst(data.auditEvents.filter(match), "timestamp");
   const room = summary.rooms.find((item) => item.id === selectedRoom);
   return <div className="content-view admin-view"><div className="page-heading"><p className="eyebrow">ROOMS · KEYS · REVIEW</p><h2>Admin</h2><p className="helper">Shared rooms, key custody and retained activity</p></div>
-    <Segments label="Admin sections" value={section} onChange={(value) => { setSection(value); setFilters({}); }} options={[["overview", "Overview"], ["flags", `Flags (${summary.openFlags})`], ["history", "History"], ["members", "Members"]]} />
-    {section === "overview" && <>
+    <Segments label="Admin sections" value={section} onChange={(value) => { setSection(value); setFilters({}); }} options={[["keys", "Key Records"], ["equipment", "Equipment Records"], ["flags", `Flags (${summary.openFlags})`], ["history", "History"], ["members", "Members"]]} />
+    {section === "keys" && <>
       <div className="admin-summary"><div><strong>{summary.activeRooms}</strong><span>Rooms Active</span></div><div><strong>{summary.idleRooms}</strong><span>Rooms Idle</span></div><div><strong>{summary.openFlags}</strong><span>Open Flags</span></div></div>
       {issues.length > 0 && <section className="admin-section"><h3>State Issues</h3>{issues.map((issue, index) => <p className="warning-card" key={index}><AlertTriangle size={20} />{issue.message}</p>)}</section>}
       <section className="admin-section"><h3>Room Status</h3><div className="admin-grid">{summary.rooms.map((room) => <article className="admin-card" key={room.id}><div className="admin-card-heading"><h4>{room.name}</h4><Status status={room.kind === "INVALID" ? "STATE ISSUE" : room.kind} /></div><dl className="admin-facts"><Fact label="Key">{holderName({ type: room.keyHolderType, id: room.keyHolderId })}</Fact>{room.session && <><Fact label="Session">{memberName(room.session.memberId)}</Fact><Fact label="Started">{friendlyTime(room.session.startedAt)}</Fact></>}</dl>{room.openFlags > 0 && <p className="mismatch-label">⚠ {room.openFlags} unresolved {room.openFlags === 1 ? "issue" : "issues"}</p>}<div className="admin-actions"><button className="secondary-action" onClick={() => setSelectedRoom(room.id)}>View {room.name}</button><button className="text-action" onClick={() => openCorrection(room)}>Correct Custody</button></div></article>)}</div></section>
       <section className="admin-section"><h3>Active Sessions · {summary.active.length}</h3><div className="admin-grid">{summary.active.map((session) => <AdminSessionCard key={session.id} session={session} data={data} />)}</div>{!summary.active.length && <Empty>No active sessions.</Empty>}</section>
       <section className="admin-section"><h3>Incomplete Sessions · {summary.incomplete.length}</h3><div className="admin-grid">{summary.incomplete.map((session) => <AdminSessionCard key={session.id} session={session} data={data} />)}</div>{!summary.incomplete.length && <Empty>No incomplete sessions.</Empty>}</section>
     </>}
+    {section === "equipment" && <EquipmentView member={member} directory={directory} adminRecordsOnly />}
     {section === "flags" && <><h3>Flag Review</h3><Segments label="Flag status" value={flagStatus} onChange={setFlagStatus} options={[["OPEN", `Open (${summary.openFlags})`], ["RESOLVED", `Resolved (${data.flags.filter((flag) => flag.status === "RESOLVED").length})`]]} /><Filters data={data} value={filters} onChange={setFilters} /><div className="admin-grid">{flags.map((flag) => <FlagCard key={flag.id} flag={flag} data={data} resolve={resolveFlag} />)}</div>{!flags.length && <Empty>No {flagStatus.toLowerCase()} flags match these filters.</Empty>}</>}
     {section === "history" && <><h3>History</h3><Segments label="History type" value={historyType} onChange={(value) => { setHistoryType(value); setFilters((previous) => ({ ...previous, status: "" })); }} options={[["sessions", "Sessions"], ["custody", "Key / Custody"], ["audit", "Audit Events"]]} /><Filters data={data} value={filters} onChange={setFilters} statuses={historyType === "sessions" ? Object.values(SESSION_STATUS) : []} /><p className="helper">Newest first · {history.length} {history.length === 1 ? "record" : "records"}. Member filter includes owners and recorded participants.</p><div className="admin-grid">{history.map((record) => historyType === "sessions" ? <AdminSessionCard key={record.id} session={record} data={data} /> : historyType === "custody" ? <CustodyCard key={record.id} event={record} data={data} /> : <AuditCard key={record.id} event={record} data={data} />)}</div>{!history.length && <Empty>No records match these filters.</Empty>}</>}
     {section === "members" && <Members refreshAuthorization={refreshAuthorization} />}

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCleanupHandler } from '../supabase/functions/retention-cleanup/handler.js';
 import { runCleanup } from '../supabase/functions/retention-cleanup/cleanup.js';
-const injectedKey = 'sb_secret_fixture_only';
+const injectedKey = 'sb_secret_test';
 const legacyKey = 'legacy_fixture_only';
 function handlerFixture(configuration) {
  const initialized = [], logs = [];
@@ -57,9 +57,9 @@ test('Storage removal precedes acknowledgement; failed acknowledgement leaves a 
  const client = {
   rpc: async (name, args) => {
    calls.push(name);
-   if (name === 'retention_plan') return { data: { paths: acknowledged ? [] : [{ storage_path: 'fixture.jpg' }] }, error: null };
+  if (name === 'retention_plan') return { data: { paths: acknowledged ? [] : [{ storage_path: 'fixture.jpg', bucket_id: 'session-photos' }] }, error: null };
    if (name === 'retention_ack') {
-    assert.equal(physicalPresent, false); assert.deepEqual(args.p_paths, ['fixture.jpg']);
+    assert.equal(physicalPresent, false); assert.deepEqual(args.p_paths, ['fixture.jpg']); assert.deepEqual(args.p_buckets, ['session-photos']);
     if (failAck) { failAck = false; return { error: new Error('Temporary database failure') }; }
     acknowledged = true; return { data: null, error: null };
    }

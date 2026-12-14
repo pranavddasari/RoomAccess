@@ -23,10 +23,10 @@ before(async()=>{
 after(async()=>db.close());
 function client({fail=false}={}) {
  const calls=[];return {calls,rpc:async(name,args={})=>{
-  try {const params=name==='retention_plan'?[args.p_dry_run]:name==='retention_ack'?[args.p_paths]:[];
+  try {const params=name==='retention_plan'?[args.p_dry_run]:name==='retention_ack'?[args.p_paths,args.p_buckets]:[];
    const result=await db.query(`select public.${name}(${params.map((_,i)=>'$'+(i+1)).join(',')}) as result`,params);return {data:result.rows[0].result,error:null};
   }catch(error){return {data:null,error};}
- },storage:{from:bucket=>({remove:async paths=>{assert.equal(bucket,'session-photos');calls.push(paths);if(fail)return {error:{message:'Storage unavailable'}};
+ },storage:{from:bucket=>({remove:async paths=>{assert.ok(['session-photos','equipment-photos'].includes(bucket));calls.push(paths);if(fail)return {error:{message:'Storage unavailable'}};
   // Fixture simulates Storage API removing its own metadata after physical success.
   await db.query('delete from storage.objects where bucket_id=$1 and name=any($2)',[bucket,paths]);return {error:null,data:paths};
  }})}};
@@ -64,7 +64,7 @@ test('Edge handler denies JWT-only calls, requires explicit dry run, and never i
 
 test('claimed orphan cannot become accepted evidence, and a recently uploaded orphan waits 24 hours',async()=>{
  const {command,photo,holder}=await import('../tests/helpers/database.js');
- const room=(await db.query("select id from rooms where display_name='MR-2'")).rows[0].id;
+ const room=(await db.query("select id from rooms where display_name='PRP ANNEXE 304-B'")).rows[0].id;
  await command(db,admin,'CORRECT',room,{payload:{destination:holder(a),reason:'Verified fixture'}});
  const sid=crypto.randomUUID(),orphan=await photo(db,a,sid,'START','ROOM');
  await db.query("update photo_uploads set created_at=now()-interval '25 hours',expires_at=now()-interval '1 hour' where id=$1",[orphan.id]);

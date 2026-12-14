@@ -18,6 +18,11 @@ frontend ignores the old local prototype key and never imports its fixtures.
 | operational_audit | Append-only administrative and transition facts |
 | processed_operations | Server-derived actor, request fingerprint and idempotent result |
 | photo_cleanup_queue | Privileged race-safe Storage deletion claims |
+| equipment_items | Workbook-seeded inventory, quantity, current location and condition |
+| equipment_requests | Shared equipment move requests, their state and admin decision |
+| equipment_request_photos | Private before/after photo metadata for equipment moves |
+| equipment_photo_uploads | Owned expiring equipment-photo upload intents and cleanup state |
+| equipment_events | Append-only request, approval, rejection and condition-change log |
 
 Core browser writes are revoked. operational_command validates the live identity,
 locks membership/room/current custody/session, rejects stale versions, executes
@@ -33,8 +38,16 @@ transfer choices remain limited to ACTIVE members. No role comes from editable
 metadata. Realtime publishes rooms only; clients refetch an authorized snapshot,
 also on focus/foreground/success, with a modest disconnected-client fallback.
 
+All ACTIVE members can browse inventory and read the shared equipment request and
+activity logs. Only administrators can approve/reject requests or change equipment
+condition. Equipment before/after photos remain restricted to the request owner
+and administrators. Move approval updates inventory location only after an admin
+uploads the after photo. All units in one inventory row move together; workbook
+rows with distinct known locations are represented as separate batches.
+
 Photos compress client-side to JPEG with <=1600px long edge, <=350 KB target and
-512,000-byte hard cap. Only compressed bytes enter private session-photos Storage.
+512,000-byte hard cap. Only compressed bytes enter private `session-photos` and
+`equipment-photos` Storage buckets.
 Registered paths encode authenticated ownership/session/stage/category and UUID
 object identity. START uploads exist before an atomic start commit. END acceptance
 attaches immediately, allowing replacements while ACTIVE and preserving partial
@@ -47,10 +60,11 @@ bounds this estimate at ~921.6 MB (about 879 MiB), before drafts and overdue ACT
 sessions. Draft/orphan cleanup after 24 hours and nightly retention keep ordinary
 usage bounded, but accepted ACTIVE evidence is retained regardless of age.
 
-Terminal sessions expire 30 days after closure. Related photos/history/flags/audit
-are removed coherently; facts linked to retained ACTIVE/recent sessions stay with
-their context. Permanent members, membership audit, rooms and current key state
-are never removed. Server-only retention-cleanup runs daily at 18:35 UTC / 00:05
+Terminal sessions and approved/rejected equipment requests expire 30 days after
+closure/review. Related photos/history/flags/audit are removed coherently; facts
+linked to retained ACTIVE/recent sessions stay with their context. Permanent
+members, membership audit, rooms, inventory rows and current key state are never
+removed. Server-only retention-cleanup runs daily at 18:35 UTC / 00:05
 Asia/Kolkata via Cron/Vault. It claims objects transactionally, removes bytes with
 Storage API, acknowledges successes, then deletes expired database records.
 Failures keep records and claims for idempotent retry. Dry run is non-destructive.

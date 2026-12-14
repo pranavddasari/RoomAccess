@@ -4,7 +4,7 @@ create table public.rooms (
  active boolean not null default true, version bigint not null default 0,
  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
 );
-insert into public.rooms(display_name) values ('MR-1'),('MR-2'),('MR-3'),('MR-4'),('MR-5');
+insert into public.rooms(display_name) values ('PRP ANNEXE 304-A'),('PRP ANNEXE 304-B'),('PRP ANNEXE 304-C'),('NMR-1'),('NMR-2');
 -- Absence means uninitialized. No physical holder is assumed by the seed.
 create table public.room_key_state (
  room_id uuid primary key references public.rooms(id), holder_type text not null check(holder_type in ('MEMBER','SW','MHO')),

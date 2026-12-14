@@ -47,11 +47,11 @@ export function makeInitialData() {
     schemaVersion: 2,
     revision: 0,
     rooms: [
-      { id: "mr-1", name: "MR-1", enabled: true, version: 0, keyHolderType: "member", keyHolderId: "member-a", activeSessionId: null },
-      { id: "mr-2", name: "MR-2", enabled: true, version: 0, keyHolderType: "location", keyHolderId: "sw", activeSessionId: null },
-      { id: "mr-3", name: "MR-3", enabled: true, version: 0, keyHolderType: "member", keyHolderId: "member-c", activeSessionId: null },
-      { id: "mr-4", name: "MR-4", enabled: true, version: 0, keyHolderType: "member", keyHolderId: "member-d", activeSessionId: "session-demo-active" },
-      { id: "mr-5", name: "MR-5", enabled: true, version: 0, keyHolderType: "location", keyHolderId: "mho", activeSessionId: null },
+      { id: "mr-1", name: "PRP ANNEXE 304-A", enabled: true, version: 0, keyHolderType: "member", keyHolderId: "member-a", activeSessionId: null },
+      { id: "mr-2", name: "PRP ANNEXE 304-B", enabled: true, version: 0, keyHolderType: "location", keyHolderId: "sw", activeSessionId: null },
+      { id: "mr-3", name: "PRP ANNEXE 304-C", enabled: true, version: 0, keyHolderType: "member", keyHolderId: "member-c", activeSessionId: null },
+      { id: "mr-4", name: "NMR-1", enabled: true, version: 0, keyHolderType: "member", keyHolderId: "member-d", activeSessionId: "session-demo-active" },
+      { id: "mr-5", name: "NMR-2", enabled: true, version: 0, keyHolderType: "location", keyHolderId: "mho", activeSessionId: null },
     ],
     sessions: [
       {

@@ -7,11 +7,22 @@ export async function runCleanup(client, { dryRun = true, maxBatches = 12 } = {}
  for (let batch = 0; batch < maxBatches; batch++) {
   const plan = await rpc('retention_plan', { p_dry_run: false });
   if (!plan.paths.length) break;
-  const paths = [...new Set(plan.paths.map(item => item.storage_path))];
-  const { error } = await client.storage.from('session-photos').remove(paths);
-  if (error) { summary.failures.push(error.message); break; }
-  await rpc('retention_ack', { p_paths: paths });
-  summary.objectsDeleted += paths.length; summary.batches++;
+  const byBucket = new Map();
+  for (const item of plan.paths) {
+   const bucket = item.bucket_id || 'session-photos';
+   if (!byBucket.has(bucket)) byBucket.set(bucket, new Set());
+   byBucket.get(bucket).add(item.storage_path);
+  }
+  let failed = false;
+  for (const [bucket, values] of byBucket) {
+   const paths = [...values];
+   const { error } = await client.storage.from(bucket).remove(paths);
+   if (error) { summary.failures.push(error.message); failed = true; break; }
+   await rpc('retention_ack', { p_paths: paths, p_buckets: paths.map(() => bucket) });
+   summary.objectsDeleted += paths.length;
+  }
+  if (failed) break;
+  summary.batches++;
  }
  // Successfully removed sessions can finalize even if another batch failed.
  summary.database = await rpc('retention_finalize');
