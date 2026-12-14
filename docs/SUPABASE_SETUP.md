@@ -161,14 +161,40 @@ verified against your configured project.
 9. Sign Out: login returns; shared operational records remain. Use a 390px viewport
    and confirm there is no protected Admin flash or browser console error.
 
-## 8. Later Vercel deployment
+## 8. Vercel preview and production deployment
 
-Add both `VITE_SUPABASE_*` environment variables in Vercel for the intended
-environment and rebuild/redeploy. Vite embeds these at build time. Update Supabase
-Site URL and allowed app redirects; add the production origin to the Google client.
-The Google redirect remains the Supabase callback. Configure preview redirects
-only for trusted previews that you intend to allow. This milestone does not deploy
-or push anything.
+The repository is connected to Vercel through GitHub. The production branch must
+remain `main`; the alternate branch `codex/music-club-equipment-purple` should
+deploy as a Preview. Vercel normally creates a Preview deployment when a non-
+production branch is pushed. Opening a pull request also makes the preview link
+easy to find, but merging it into `main` is a separate decision.
+
+1. In Vercel, open the project connected to `pranavddasari/RoomAccess`. If no
+   project exists, use **Add New → Project** and import that GitHub repository.
+   The repository owner may need to grant Vercel access to it.
+2. In Project Settings → Git, confirm **Production Branch** is `main`. Do not
+   change it to the alternate branch if this should remain a preview.
+3. In Project Settings → Environment Variables, add `VITE_SUPABASE_URL` and
+   `VITE_SUPABASE_PUBLISHABLE_KEY` for the **Preview** environment. Copy them from
+   Supabase Project URL/API keys. Never use a secret or `service_role` key in a
+   `VITE_` variable. For production, set the same two values under **Production**
+   when the site is ready to be released there.
+4. Open **Deployments** and find branch `codex/music-club-equipment-purple`. If
+   there is no deployment yet, use **Create Deployment** and select that branch.
+   Vercel detects Vite and builds with `npm run build`, serving the `dist` folder.
+5. Copy the preview URL from that deployment. In Supabase Authentication → URL
+   Configuration, add its exact root URL (including the trailing `/`) to the
+   allowed redirect URLs. Keep the current Site URL until you have a production
+   URL. The app sends users back to the current site after Google sign-in. The
+   Google OAuth authorized redirect URI remains the Supabase callback URL; it is
+   not the Vercel preview URL.
+6. Test sign-in and app workflows at the preview URL. The equipment schema and
+   photo-retention migrations must already be applied to the Supabase project.
+
+When you are ready to release the alternate version to the production domain,
+review it with the repository owner and merge the pull request into `main`. Vercel
+then creates a Production deployment from `main`. Until that merge, the branch URL
+is a separate Preview and does not replace the main branch deployment.
 
 Shared operational database/photo setup: see [operational guide](SUPABASE_OPERATIONAL_SETUP.md) and [architecture](ARCHITECTURE.md).
 
